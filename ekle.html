@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Almanca tekrar</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#ffe100" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1b1a12" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Almanca">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<link rel="manifest" href="almanca2.webmanifest"><link rel="icon" href="simge2-192.png"><link rel="apple-touch-icon" href="simge2-180.png">
+<style>
+@font-face{font-family:"Instrument Sans";font-weight:400 700;src:url(fonts/sans-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2113}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;src:url(fonts/sans.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+2190-2193,U+20AC}
+@font-face{font-family:"Familjen Grotesk";font-weight:400 700;src:url(fonts/head-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2113}
+@font-face{font-family:"Familjen Grotesk";font-weight:400 700;src:url(fonts/head.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+2190-2193,U+20AC}
+:root{color-scheme:light dark;--bg:light-dark(#ffe100,#1b1a12);--ink:light-dark(#14130c,#f7f3dc);--soft:light-dark(#5b5300,#bdb68c);--card:light-dark(#fff,#2a281b);--mute:light-dark(#66645a,#aaa58c);--line:light-dark(#dedcd0,#48452f);--solid:light-dark(#14130c,#ffe100);--onsolid:light-dark(#fff,#14130c);
+--der:light-dark(#1452b8,#8db9ff);--die:light-dark(#c01f35,#ff97a3);--das:light-dark(#16713d,#7fd6a1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:16px/1.45 "Instrument Sans",system-ui,sans-serif;display:flex;flex-direction:column}
+h1,h2,.word{font-family:"Familjen Grotesk","Instrument Sans",system-ui,sans-serif;font-weight:700;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 14px;background:none}
+:focus-visible{outline:3px solid var(--der);outline-offset:2px}
+main{flex:1;overflow-y:auto;width:100%;max-width:640px;margin:auto;padding:14px 16px 20px;display:flex;flex-direction:column}
+section{display:flex;flex-direction:column;gap:12px;flex:1}
+[hidden]{display:none!important}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding:4px max(8px,calc(50vw - 312px)) calc(4px + env(safe-area-inset-bottom))}
+nav button{flex:1;padding:8px 2px;font-weight:600;font-size:15px;color:var(--mute)}
+nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px var(--ink);border-radius:0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.top h1{font-size:22px;flex:none}.top span{color:var(--soft);font-size:14px;text-align:right}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+select,input,textarea{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-height:44px;font-size:16px;width:100%}
+.opts select{flex:1;width:auto}
+.card{background:var(--card);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:300px}
+.meta{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:14px}
+.face{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:14px;padding:10px 0}
+.word{font-size:clamp(28px,8.5vw,44px);line-height:1.1;overflow-wrap:break-word;hyphens:auto}
+.answer{border-top:1px solid var(--line);padding-top:14px}
+.der{color:var(--der)}.die{color:var(--die)}.das{color:var(--das)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:0;font-size:15px}dt{color:var(--mute)}dd{margin:0}
+.ex{margin:0;font-size:16px}
+.main{background:var(--solid);color:var(--onsolid);font-weight:600;min-height:54px;width:100%}
+.rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rate button{color:#fff;font-weight:600;padding:8px 2px;min-height:60px;line-height:1.2}.rate small{display:block;font-weight:400;font-size:13px}
+.r0{background:#b3202f}.r1{background:#a34a00}.r2{background:#1452b8}.r3{background:#16713d}
+.row{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.row button,.ghost{font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.panel{background:var(--card);border-radius:16px;padding:14px 16px}
+.panel h2{font-size:18px;margin-bottom:8px}.panel p{margin:0 0 8px}.panel p:last-child{margin:0}
+ul{list-style:none;margin:0;padding:0}
+#hits li{border-bottom:1px solid var(--line)}#hits li:last-child{border:0}
+#hits button{width:100%;text-align:left;border-radius:0;padding:10px 0}
+#hits b{font-weight:600}#hits small{display:block;color:var(--mute);font-size:14px}
+.hit{padding:0 0 12px}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}.nums b{display:block;font:700 34px/1 "Familjen Grotesk",sans-serif}.nums span{color:var(--mute);font-size:14px}
+.lv{display:grid;grid-template-columns:92px minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:15px;padding:4px 0}.lv span:last-child{text-align:right}
+.days{display:flex;align-items:flex-end;gap:4px;height:120px}.days div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;color:var(--mute)}.days i{display:block;width:100%;background:var(--ink);border-radius:3px 3px 0 0;min-height:1px}
+#msg{color:var(--soft);font-size:14px;min-height:20px}
+a{color:inherit}ol{margin:0;padding-left:20px}ol li{margin-bottom:8px}
+.done{text-align:center;margin:auto}
+@media(prefers-reduced-motion:no-preference){.rate button:active,.main:active{transform:scale(.97)}}
+</style></head><body>
+<main>
+<section id="v-review">
+  <div class="top"><h1>Wiederholung</h1><span id="counter">Kelimeler yükleniyor…</span></div>
+  <div class="opts">
+    <select id="mode" aria-label="Hangi kelimeler"><option value="all">Hepsi (Excel gibi)</option><option value="due">Yalnızca zamanı gelenler</option><option value="new">Yalnızca yeni kelimeler</option></select>
+    <select id="kurs" aria-label="Kurs"><option value="">Tüm kurslar</option></select>
+  </div>
+  <div class="card" id="card" hidden>
+    <div class="meta"><span id="cat"></span><span id="dir"></span></div>
+    <div class="bar"><i id="ptbar"></i></div>
+    <div class="meta"><span id="pts"></span><span id="prev"></span></div>
+    <div class="face"><div class="word" id="q"></div>
+      <div class="answer word" id="a" hidden></div>
+      <p id="mine" class="ex" hidden></p></div>
+    <div id="details" hidden><dl id="dl"></dl></div>
+    <input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cevabını yaz (istersen)" aria-label="Cevabın">
+    <div id="noteBox" hidden><textarea id="note" rows="2" placeholder="Bu kelime için not" aria-label="Not"></textarea><button class="ghost" id="saveNote">Notu kaydet</button></div>
+  </div>
+  <div class="done" id="empty" hidden><h2 id="emptyT"></h2><p id="emptyP"></p></div>
+  <button class="main" id="show" hidden>Cevabı göster</button>
+  <div class="rate" id="rate" hidden></div>
+  <div class="row" id="under" hidden><button id="undo" hidden>Geri al</button><button id="skip">Atla</button><button id="noteBtn" hidden>Not ekle</button><button id="gone">Bir daha gösterme</button></div>
+</section>
+<section id="v-search" hidden>
+  <div class="top"><h1>Wortsuche</h1><span id="hitn"></span></div>
+  <input id="find" type="search" placeholder="Almanca veya Türkçe ara" aria-label="Kelime ara">
+  <div class="opts"><select id="fcat" aria-label="Kategori"><option value="">Tüm kategoriler</option><option>Nomen</option><option>Verb</option><option>Adjektiv</option><option>Redemittel</option></select>
+  <select id="flev" aria-label="Seviye"><option value="">Tüm seviyeler</option><option>Neu</option><option>Anfänger</option><option>Im Aufbau</option><option>Sicher</option><option>Beherrscht</option></select></div>
+  <div class="panel"><ul id="hits"></ul></div>
+</section>
+<section id="v-stats" hidden>
+  <div class="top"><h1>Lernstatistik</h1></div>
+  <div class="panel nums" id="nums"></div>
+  <div class="panel"><h2>Kelimelerin seviyesi</h2><div id="levels"></div></div>
+  <div class="panel"><h2>Son 14 günde tekrar sayısı</h2><div class="days" id="days"></div></div>
+</section>
+<section id="v-sync" hidden>
+  <div class="top"><h1>Excel ile eşitleme</h1></div>
+  <div class="panel"><p id="syncState">Henüz eşitlenmedi.</p><p id="syncPend"></p><p id="syncGen"></p></div>
+  <button class="main" id="syncBtn">Şimdi eşitle</button>
+  <div class="panel"><h2>Nasıl çalışır?</h2><p>Telefondaki cevapların GitHub’daki kapalı almanca-veri deposuna yazılır. Excel dosyanı açtığında makro bunları Wortliste ve ReviewLog’a işler, sonra yeni kelimelerini telefona gönderir.</p><p>Yeni kelimeleri yalnızca Excel’e girersin. İnternet yokken de çalışabilirsin; bağlantı gelince eşitlenir.</p></div>
+  <button class="ghost" id="reset">Anahtarı değiştir</button>
+</section>
+<section id="v-setup" hidden>
+  <div class="top"><h1>Almanca tekrar</h1></div>
+  <div class="panel" id="installFirst"><h2>Önce ana ekrana ekle</h2><p id="howInstall"></p><p>Sonra uygulamayı ana ekrandaki simgesinden aç ve anahtarı orada gir.</p></div>
+  <div class="panel"><h2>Kelimelerine bağlan</h2><ol><li><a id="mk" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=almanca-telefon&amp;description=Almanca%20tekrar%20telefon&amp;expires_in=366&amp;contents=write">GitHub’da anahtar oluştur</a>.</li><li><b>Only select repositories</b> seçeneğinde yalnızca <b>almanca-veri</b> deposunu seç.</li><li><b>Generate token</b>’a bas, çıkan anahtarı kopyala ve buraya yapıştır.</li></ol></div>
+  <input id="token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub anahtarı">
+  <button class="main" id="connect">Bağlan</button>
+</section>
+<div id="msg" role="status"></div>
+</main>
+<nav><button data-v="review" aria-current="page">Tekrar</button><button data-v="search">Ara</button><button data-v="stats">İstatistik</button><button data-v="sync">Eşitle</button></nav>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body></html>
