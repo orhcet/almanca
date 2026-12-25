@@ -26,7 +26,7 @@ main{flex:1;overflow-y:auto;width:100%;max-width:640px;margin:auto;padding:14px 
 section{display:flex;flex-direction:column;gap:12px;flex:1}
 [hidden]{display:none!important}
 nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding:4px max(8px,calc(50vw - 312px)) calc(4px + env(safe-area-inset-bottom))}
-nav button{flex:1;padding:8px 2px;font-weight:600;font-size:15px;color:var(--mute)}
+nav button{flex:1;padding:8px 2px;font-weight:600;font-size:14px;color:var(--mute)}
 nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px var(--ink);border-radius:0}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .top h1{font-size:22px;flex:none}.top span{color:var(--soft);font-size:14px;text-align:right}
@@ -61,6 +61,14 @@ ul{list-style:none;margin:0;padding:0}
 .days{display:flex;align-items:flex-end;gap:4px;height:120px}.days div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;color:var(--mute)}.days i{display:block;width:100%;background:var(--ink);border-radius:3px 3px 0 0;min-height:1px}
 #msg{color:var(--soft);font-size:14px;min-height:20px}
 a{color:inherit}ol{margin:0;padding-left:20px}ol li{margin-bottom:8px}
+.say{align-self:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:20px;font-size:14px;font-weight:600}dd .say,.hit>.say{display:block;margin:6px 0 4px}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kinds button,.pick{background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px}.kinds [aria-pressed=true],.pick[aria-pressed=true]{background:var(--solid);color:var(--onsolid);border-color:var(--solid)}
+#ex{display:flex;flex-direction:column;gap:12px;flex:1}#ex h2{font-size:16px}#ex .face p{margin:0}
+.two,.three{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{grid-template-columns:repeat(3,1fr)}.three button,.two .r0,.two .r3{color:#fff;font-weight:600;min-height:60px}.three button{font-size:20px}
+.art-der{background:#1452b8}.art-die{background:#b3202f}.art-das{background:#16713d}
+.form{display:flex;flex-direction:column;gap:10px}.verdict{font-weight:700;font-size:20px}.verdict span{display:block;font-weight:400;font-size:15px;color:var(--mute)}.ok{color:var(--das)}.no{color:var(--die)}
+.res li{border-bottom:1px solid var(--line);padding:8px 0}.res small,.res span{display:block;font-size:14px}.res b{color:var(--ink);font-size:18px}.res span{color:var(--mute)}
+.cloze{font-size:22px;line-height:1.6}.blank{display:inline-block;width:4.5em;border-bottom:2px solid var(--ink)}.base{font-weight:600;font-size:18px}
 .done{text-align:center;margin:auto}
 @media(prefers-reduced-motion:no-preference){.rate button:active,.main:active{transform:scale(.97)}}
 </style></head><body>
@@ -77,7 +85,7 @@ a{color:inherit}ol{margin:0;padding-left:20px}ol li{margin-bottom:8px}
     <div class="meta"><span id="pts"></span><span id="prev"></span></div>
     <div class="face"><div class="word" id="q"></div>
       <div class="answer word" id="a" hidden></div>
-      <p id="mine" class="ex" hidden></p></div>
+      <p id="mine" class="ex" hidden></p><button class="say" id="say" type="button" hidden>Dinle</button></div>
     <div id="details" hidden><dl id="dl"></dl></div>
     <input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cevabını yaz (istersen)" aria-label="Cevabın">
     <div id="noteBox" hidden><h2>Notiz</h2><ul id="notes" class="notes"></ul><textarea id="note" rows="2" placeholder="Bu kelime için not yaz" aria-label="Not"></textarea><button class="ghost" id="saveNote">Notu kaydet</button></div>
@@ -86,6 +94,12 @@ a{color:inherit}ol{margin:0;padding-left:20px}ol li{margin-bottom:8px}
   <button class="main" id="show" hidden>Cevabı göster</button>
   <div class="rate" id="rate" hidden></div>
   <div class="row" id="under" hidden><button id="undo" hidden>Geri al</button><button id="skip">Atla</button><button id="gone">Bir daha gösterme</button></div>
+</section>
+<section id="v-train" hidden>
+  <div class="top"><h1>Alıştırma</h1><span>İstatistiğe sayılmaz</span></div>
+  <div class="kinds" id="exKinds" role="group" aria-label="Alıştırma türü"><button data-k="artikel">der, die, das</button><button data-k="fiil">Fiil geçmişi</button><button data-k="zor">Zor kelimeler</button><button data-k="bosluk">Boşluk doldur</button></div>
+  <div class="opts"><select id="exHard" aria-label="Son cevap" hidden></select><select id="exScope" aria-label="Kelime grubu"><option value="">Tüm kelimeler</option><option value="known">Çalıştıklarım</option></select><select id="exKurs" aria-label="Kurs"><option value="">Tüm kurslar</option></select></div>
+  <div id="ex"></div>
 </section>
 <section id="v-search" hidden>
   <div class="top"><h1>Wortsuche</h1><span id="hitn"></span></div>
@@ -117,7 +131,8 @@ a{color:inherit}ol{margin:0;padding-left:20px}ol li{margin-bottom:8px}
 </section>
 <div id="msg" role="status"></div>
 </main>
-<nav><button data-v="review" aria-current="page">Tekrar</button><button data-v="search">Ara</button><button data-v="stats">İstatistik</button><button data-v="sync">Eşitle</button></nav>
+<nav><button data-v="review" aria-current="page">Tekrar</button><button data-v="train">Alıştırma</button><button data-v="search">Ara</button><button data-v="stats">İstatistik</button><button data-v="sync">Eşitle</button></nav>
 <script src="core.js"></script>
+<script src="uebung.js"></script>
 <script src="app.js"></script>
 </body></html>
