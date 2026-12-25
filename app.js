@@ -229,12 +229,14 @@ if (KISI && ios && !standalone) $('keyBox').hidden = $('token').hidden = $('conn
 $('howInstall').textContent = ios ? 'Safari’de Paylaş simgesine dokun, sonra Ana Ekrana Ekle’yi seç.' : 'Chrome’da ⋮ menüsünden Ana ekrana ekle’yi, sonra Yükle’yi seç.';
 $('connect').onclick = async () => {
   const token = $('token').value.trim(); if (!token) return;
-  $('connect').disabled = true; auth = { token, login: '' };
-  try { auth.login = (await gh('/user')).login; await gh(`${repo()}/contents/`); LS.set('auth', auth); $('token').value = ''; $('msg').textContent = ''; navigator.storage?.persist?.(); start(); }
-  catch (e) { auth = null; say(e?.code === 'offline' ? 'İnternete bağlanılamadı.' : ERR[e?.code] || 'Bağlanılamadı, birazdan yeniden dene.', 0); }
+  $('connect').disabled = true; const old = auth; auth = { token, login: '' };
+  try { auth.login = (await gh('/user')).login; await gh(`${repo()}/contents/`); LS.set('auth', auth); $('token').value = ''; $('cancel').hidden = true; $('msg').textContent = ''; navigator.storage?.persist?.(); start(); }
+  catch (e) { auth = old; say(e?.code === 'offline' ? 'İnternete bağlanılamadı.' : ERR[e?.code] || 'Bağlanılamadı, birazdan yeniden dene.', 0); }
   finally { $('connect').disabled = false; }
 };
-$('reset').onclick = () => { auth = null; LS.set('auth', null); start(); };
+// Eski anahtar, yenisi çalışana kadar saklanır.
+$('reset').onclick = () => { document.querySelector('nav').hidden = $('v-sync').hidden = true; $('v-setup').hidden = $('cancel').hidden = false; $('token').value = ''; };
+$('cancel').onclick = () => { $('v-setup').hidden = $('cancel').hidden = true; document.querySelector('nav').hidden = false; say(''); go('sync'); };
 document.addEventListener('visibilitychange', () => { if (!state) return; if (document.hidden) { if (timer) sync(false); } else if (Date.now() - LS.get('synced', 0) > 60000) sync(false); });
 addEventListener('online', () => sync(false));
 start();
