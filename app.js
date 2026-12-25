@@ -10,7 +10,7 @@ let cur = null, seen = new Set(), done = 0, undo = null, goneArmed = false, sync
 
 const el = (t, text, cls) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const say = (t, ms = 5000) => { $('msg').textContent = t; clearTimeout(say.t); if (ms) say.t = setTimeout(() => $('msg').textContent = '', ms); };
-const pending = () => events.filter(e => !state?.acks.has(e.id));
+const pending = () => events.filter(e => !state?.acks.has(e.id) && !Core.wiped(e, state?.reset));
 const keep = () => LS.set('events', KISI ? Core.pack(events) : events);
 function rebuild() { if (base) state = Core.replay(base.rows, base.extra, events); }
 
@@ -31,7 +31,7 @@ function pool() {
 function next() {
   const p = pool(); goneArmed = false; $('gone').textContent = 'Bir daha gösterme';
   cur = null;
-  if (p.length) { const w = p[Math.floor(Math.random() * p.length)]; cur = { id: w.id, dir: Math.random() < .5 ? 'DE' : 'TR', open: false }; $('typed').value = ''; $('note').value = ''; $('noteBox').hidden = true; }
+  if (p.length) { const w = p[Math.floor(Math.random() * p.length)]; cur = { id: w.id, dir: Math.random() < .5 ? 'DE' : 'TR', open: false }; $('typed').value = ''; $('note').value = ''; }
   drawCard(p.length);
 }
 function paint(node, w, german) {
@@ -45,40 +45,44 @@ function details(w, dl) {
   const add = (k, v) => v && dl.append(el('dt', k), el('dd', v));
   add('Präsens', w.pres); add('Präteritum', w.prat); add('Hilfsverb', w.aux); add('Partizip II', w.part); add('Gegenteil', w.opp); add('Komparativ', w.comp); add('Superlativ', w.sup);
   add('Verwendung', w.use); add('Präposition', w.prep); add('Kasus', w.kasus); add('Örnek', w.ex);
-  w.notes.slice(-4).forEach(n => add(trDate(n.date), n.text));
+}
+function notes(w, ul) {
+  ul.replaceChildren(...w.notes.map(n => { const li = el('li', n.text); li.prepend(el('small', trDate(n.date))); return li; }));
+  ul.hidden = !w.notes.length;
 }
 function drawCard(n = pool().length) {
   const w = cur && state.words.get(cur.id), open = !!cur?.open;
   $('counter').textContent = `Bugün ${state.days[today()] || 0} bitti, ${n} kaldı`;
   $('card').hidden = !w; $('empty').hidden = !!w; $('show').hidden = !w || open; $('rate').hidden = !open; $('under').hidden = !w && !undo;
-  $('skip').hidden = $('gone').hidden = !w; $('noteBtn').hidden = !open; $('undo').hidden = !undo;
+  $('skip').hidden = $('gone').hidden = !w; $('undo').hidden = !undo;
   if (!w) { $('emptyT').textContent = 'Bugünkü tekrarlar tamamlandı!'; $('emptyP').textContent = 'Bu seçimde gösterilecek kelime kalmadı. Yukarıdan başka bir grup seçebilirsin.'; return; }
   $('cat').textContent = [w.cat, w.kurs].filter(Boolean).join(' – '); $('dir').textContent = cur.dir === 'DE' ? 'Deutsch → Türkisch' : 'Türkçe → Deutsch';
   $('ptbar').style.width = w.pts * 10 + '%'; $('pts').textContent = `${Core.level(w.pts)}, ${w.pts.toLocaleString('tr')} / 10`;
   $('prev').textContent = w.cnt ? `${trDate(w.last)}, ${w.lastResult || '–'}` : 'İlk kez';
-  paint($('q'), w, cur.dir === 'DE'); $('a').hidden = !open; $('details').hidden = !open; $('typed').hidden = open;
+  paint($('q'), w, cur.dir === 'DE'); $('a').hidden = !open; $('details').hidden = $('noteBox').hidden = !open; $('typed').hidden = open;
   const mine = $('typed').value.trim(); $('mine').hidden = !open || !mine;
-  if (open) { paint($('a'), w, cur.dir !== 'DE'); details(w, $('dl')); $('mine').textContent = 'Senin cevabın: ' + mine; }
+  if (open) { paint($('a'), w, cur.dir !== 'DE'); details(w, $('dl')); notes(w, $('notes')); $('mine').textContent = 'Senin cevabın: ' + mine; }
 }
 Object.entries(Core.RESULT).forEach(([k, r], i) => {
   const b = el('button', k, 'r' + i); b.append(el('small', r.days + ' gün'));
-  b.onclick = () => { if (!cur?.open) return; const back = { ...cur, open: true }; const ev = record(k); seen.add(cur.id); undo = { ev, back }; next(); };
+  b.onclick = () => { if (!cur?.open) return; saveNote(); const back = { ...cur, open: true }; const ev = record(k); seen.add(cur.id); undo = { ev, back }; next(); };
   $('rate').append(b);
 });
 $('show').onclick = () => { cur.open = true; drawCard(); };
 $('typed').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('typed').blur(); $('show').click(); } };
-$('skip').onclick = () => { seen.add(cur.id); undo = null; next(); };
+$('skip').onclick = () => { saveNote(); seen.add(cur.id); undo = null; next(); };
 $('gone').onclick = () => {
   if (!goneArmed) { goneArmed = true; $('gone').textContent = 'Emin misin? Evet, çıkar'; return; }
-  const back = { ...cur }, ev = record('Gone'); seen.add(cur.id); undo = { ev, back }; next();
+  saveNote(); const back = { ...cur }, ev = record('Gone'); seen.add(cur.id); undo = { ev, back }; next();
 };
 $('undo').onclick = () => {
   if (!undo) return; const { ev, back } = undo; undo = null;
   events = events.filter(e => e.id !== ev.id); keep();
   seen.delete(ev.w); rebuild(); cur = back; later(); drawCard();
 };
-$('noteBtn').onclick = () => { $('noteBox').hidden = !$('noteBox').hidden; if (!$('noteBox').hidden) $('note').focus(); };
-$('saveNote').onclick = () => { const t = Core.clean($('note').value); if (!t) return; record('Note', t); $('note').value = ''; $('noteBox').hidden = true; drawCard(); say('Not kaydedildi.'); };
+// Kaydet'e basılmadan başka düğmeye geçilirse de not kaybolmaz.
+function saveNote() { const t = Core.clean($('note').value); if (!t || !cur) return false; record('Note', t); $('note').value = ''; return true; }
+$('saveNote').onclick = () => { if (saveNote()) { drawCard(); say('Not kaydedildi.'); } };
 for (const id of ['mode', 'kurs']) $(id).onchange = () => { LS.set(id, $(id).value); if (state) { undo = null; next(); } };
 
 /* ---- ara ---- */
@@ -93,7 +97,7 @@ function drawSearch() {
     b.setAttribute('aria-expanded', openHit === w.id); b.onclick = () => { openHit = openHit === w.id ? 0 : w.id; drawSearch(); };
     if (openHit === w.id) {
       const d = el('div', null, 'hit'), dl = el('dl'); details(w, dl);
-      dl.append(el('dt', 'Seviye'), el('dd', `${Core.level(w.pts)}, ${w.pts.toLocaleString('tr')} / 10`), el('dt', 'Tekrar'), el('dd', w.status === 'Gelernt' ? 'Öğrenildi' : w.cnt ? `${w.cnt} kez, sıradaki ${trDate(w.next)}` : 'Henüz yok')); d.append(dl); li.append(d);
+      dl.append(el('dt', 'Seviye'), el('dd', `${Core.level(w.pts)}, ${w.pts.toLocaleString('tr')} / 10`), el('dt', 'Tekrar'), el('dd', w.status === 'Gelernt' ? 'Öğrenildi' : w.cnt ? `${w.cnt} kez, sıradaki ${trDate(w.next)}` : 'Henüz yok')); d.append(dl); if (w.notes.length) { const u = el('ul', null, 'notes'); notes(w, u); d.append(el('h2', 'Notiz'), u); } li.append(d);
     }
     return li;
   }));
@@ -175,7 +179,7 @@ async function pull() {
   const s = Core.parse(await gh(`${repo()}/git/blobs/${f.sha}`, {}, true));
   if (!s.complete) throw { code: 'format' };
   base = { sha: f.sha, gen: s.gen, rows: KISI ? s.rows.map(Core.wordOnly) : s.rows, extra: KISI ? [] : s.extra }; LS.set('base', base);
-  rebuild(); events = events.filter(e => !state.acks.has(e.id)); keep(); rebuild(); fillKurs();
+  rebuild(); events = events.filter(e => !state.acks.has(e.id) && !Core.wiped(e, state.reset)); keep(); rebuild(); fillKurs();
   if (!cur || !state.words.has(cur.id)) next(); else drawCard();
 }
 if (KISI) document.querySelectorAll('[data-own]').forEach(e => e.textContent = e.dataset.own);

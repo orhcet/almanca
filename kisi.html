@@ -41,6 +41,7 @@ select,input,textarea{background:var(--card);border:1px solid var(--line);border
 .der{color:var(--der)}.die{color:var(--die)}.das{color:var(--das)}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:0;font-size:15px}dt{color:var(--mute)}dd{margin:0}
+#noteBox{border-top:1px solid var(--line);padding-top:12px}#noteBox h2,.hit h2{font-size:16px;margin-bottom:6px}.hit h2{margin-top:10px}.notes li{font-size:15px;padding-bottom:8px;overflow-wrap:anywhere}.notes small{display:block;color:var(--mute);font-size:13px}
 .ex{margin:0;font-size:16px}
 .main{background:var(--solid);color:var(--onsolid);font-weight:600;min-height:54px;width:100%}
 .rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -79,12 +80,12 @@ a{color:inherit}ol{margin:0;padding-left:20px}ol li{margin-bottom:8px}
       <p id="mine" class="ex" hidden></p></div>
     <div id="details" hidden><dl id="dl"></dl></div>
     <input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cevabını yaz (istersen)" aria-label="Cevabın">
-    <div id="noteBox" hidden><textarea id="note" rows="2" placeholder="Bu kelime için not" aria-label="Not"></textarea><button class="ghost" id="saveNote">Notu kaydet</button></div>
+    <div id="noteBox" hidden><h2>Notiz</h2><ul id="notes" class="notes"></ul><textarea id="note" rows="2" placeholder="Bu kelime için not yaz" aria-label="Not"></textarea><button class="ghost" id="saveNote">Notu kaydet</button></div>
   </div>
   <div class="done" id="empty" hidden><h2 id="emptyT"></h2><p id="emptyP"></p></div>
   <button class="main" id="show" hidden>Cevabı göster</button>
   <div class="rate" id="rate" hidden></div>
-  <div class="row" id="under" hidden><button id="undo" hidden>Geri al</button><button id="skip">Atla</button><button id="noteBtn" hidden>Not ekle</button><button id="gone">Bir daha gösterme</button></div>
+  <div class="row" id="under" hidden><button id="undo" hidden>Geri al</button><button id="skip">Atla</button><button id="gone">Bir daha gösterme</button></div>
 </section>
 <section id="v-search" hidden>
   <div class="top"><h1>Wortsuche</h1><span id="hitn"></span></div>

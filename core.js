@@ -31,24 +31,27 @@ const Core = (() => {
       if (line.indexOf('\t') !== (line.charCodeAt(0) === 0xfeff ? 2 : 1)) continue;
       if (k === 'H') { const f = body.split('\t'); out.gen = f[1]; out.count = Number(f[2]); }
       else if (k === 'W') out.rows.push(body);
-      else if (k === 'N' || k === 'D' || k === 'A') out.extra.push(k + '\t' + body);
+      else if (k === 'N' || k === 'D' || k === 'A' || k === 'R') out.extra.push(k + '\t' + body);
       else if (k === 'Z') out.complete = Number(body) === out.rows.length && out.rows.length === out.count;
     }
     return out;
   }
 
   function build(rows, extra) {
-    const words = new Map(), days = {}, acks = new Set();
+    const words = new Map(), days = {}, acks = new Set(); let reset = '';
     for (const r of rows) { const w = wordFromRow(r); if (w.id) words.set(w.id, w); }
     for (const l of extra) {
       const f = l.split('\t');
       if (f[0] === 'N') words.get(Number(f[1]))?.notes.push({ date: f[2], text: f[3] || '' });
       else if (f[0] === 'D') days[f[1]] = (days[f[1]] || 0) + Number(f[2]);
       else if (f[0] === 'A') acks.add(f[1]);
+      else if (f[0] === 'R') reset = f[1];
     }
-    return { words, days, acks };
+    return { words, days, acks, reset };
   }
 
+  // Excel'de istatistikler sıfırlandıysa önceki cevaplar sayılmaz; notlar kalır.
+  const wiped = (e, reset) => !!reset && e.r !== 'Note' && e.at < reset;
   function apply(state, ev) {
     const w = state.words.get(ev.w);
     if (!w) return;
@@ -65,7 +68,7 @@ const Core = (() => {
 
   function replay(rows, extra, events) {
     const s = build(rows, extra);
-    events.filter(e => !s.acks.has(e.id)).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1).forEach(e => apply(s, e));
+    events.filter(e => !s.acks.has(e.id) && !wiped(e, s.reset)).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1).forEach(e => apply(s, e));
     return s;
   }
 
@@ -89,6 +92,6 @@ const Core = (() => {
   const unpack = text => parseEvents(text || '');
   // Kelime satırından ilerleme sütunlarını (S-W ve son değerlendirme) çıkarır.
   const wordOnly = row => { const f = row.split('\t').slice(0, COLS.indexOf('last')); while (f.length < COLS.length) f.push(''); return f.join('\t'); };
-  return { parseEvents, pack, unpack, wordOnly, RESULT, parse, build, apply, replay, isNew, isDue, level, german, serialize, clean, day, stamp, addDays };
+  return { wiped, parseEvents, pack, unpack, wordOnly, RESULT, parse, build, apply, replay, isNew, isDue, level, german, serialize, clean, day, stamp, addDays };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
