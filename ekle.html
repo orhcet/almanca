@@ -67,7 +67,7 @@ a{color:inherit}ol{margin:0;padding-left:20px}ol li{margin-bottom:8px}
 <section id="v-review">
   <div class="top"><h1>Wiederholung</h1><span id="counter">Kelimeler yükleniyor…</span></div>
   <div class="opts">
-    <select id="mode" aria-label="Hangi kelimeler"><option value="all">Hepsi (Excel gibi)</option><option value="due">Yalnızca zamanı gelenler</option><option value="new">Yalnızca yeni kelimeler</option></select>
+    <select id="mode" aria-label="Hangi kelimeler"><option value="all" data-own="Hepsi">Hepsi (Excel gibi)</option><option value="due">Yalnızca zamanı gelenler</option><option value="new">Yalnızca yeni kelimeler</option></select>
     <select id="kurs" aria-label="Kurs"><option value="">Tüm kurslar</option></select>
   </div>
   <div class="card" id="card" hidden>
@@ -100,7 +100,7 @@ a{color:inherit}ol{margin:0;padding-left:20px}ol li{margin-bottom:8px}
   <div class="panel"><h2>Son 14 günde tekrar sayısı</h2><div class="days" id="days"></div></div>
 </section>
 <section id="v-sync" hidden>
-  <div class="top"><h1>Excel ile eşitleme</h1></div>
+  <div class="top"><h1 data-own="Eşitleme">Excel ile eşitleme</h1></div>
   <div class="panel"><p id="syncState">Henüz eşitlenmedi.</p><p id="syncPend"></p><p id="syncGen"></p></div>
   <button class="main" id="syncBtn">Şimdi eşitle</button>
   <div class="panel"><h2>Nasıl çalışır?</h2><p>Telefondaki cevapların GitHub’daki kapalı almanca-veri deposuna yazılır. Excel dosyanı açtığında makro bunları Wortliste ve ReviewLog’a işler, sonra yeni kelimelerini telefona gönderir.</p><p>Yeni kelimeleri yalnızca Excel’e girersin. İnternet yokken de çalışabilirsin; bağlantı gelince eşitlenir.</p></div>
@@ -109,7 +109,7 @@ a{color:inherit}ol{margin:0;padding-left:20px}ol li{margin-bottom:8px}
 <section id="v-setup" hidden>
   <div class="top"><h1>Almanca tekrar</h1></div>
   <div class="panel" id="installFirst"><h2>Önce ana ekrana ekle</h2><p id="howInstall"></p><p>Sonra uygulamayı ana ekrandaki simgesinden aç ve anahtarı orada gir.</p></div>
-  <div class="panel"><h2>Kelimelerine bağlan</h2><ol><li><a id="mk" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=almanca-telefon&amp;description=Almanca%20tekrar%20telefon&amp;expires_in=366&amp;contents=write">GitHub’da anahtar oluştur</a>.</li><li><b>Only select repositories</b> seçeneğinde yalnızca <b>almanca-veri</b> deposunu seç.</li><li><b>Generate token</b>’a bas, çıkan anahtarı kopyala ve buraya yapıştır.</li></ol></div>
+  <div class="panel" id="keyBox"><h2>Kelimelerine bağlan</h2><ol><li><a id="mk" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=almanca-telefon&amp;description=Almanca%20tekrar%20telefon&amp;expires_in=366&amp;contents=write">GitHub’da anahtar oluştur</a>.</li><li><b>Only select repositories</b> seçeneğinde yalnızca <b>almanca-veri</b> deposunu seç.</li><li><b>Generate token</b>’a bas, çıkan anahtarı kopyala ve buraya yapıştır.</li></ol></div>
   <input id="token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub anahtarı">
   <button class="main" id="connect">Bağlan</button>
 </section>

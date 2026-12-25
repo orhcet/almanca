@@ -1,15 +1,17 @@
 {
 const $ = i => document.getElementById(i), API = 'https://api.github.com', REPO = 'almanca-veri';
-const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('alm.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('alm.' + k, JSON.stringify(v)); } catch { say('Telefonun kayıt alanı dolu; son cevap kaydedilemedi.', 0); } } };
+// kisi.html: kelimeler aynı Excel'den gelir, ilerleme ayrı tutulur ve Excel'e hiç yazılmaz.
+const KISI = document.documentElement.dataset.kisi || '', PRE = KISI ? `kisi${KISI}.` : 'alm.';
+const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(PRE + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch { say('Telefonun kayıt alanı dolu; son cevap kaydedilemedi.', 0); } } };
 const today = () => Core.day(new Date());
-let base = LS.get('base', null), state = null, events = LS.get('events', []), auth = LS.get('auth', null), mine = LS.get('mine', { sha: '', body: '' });
+let base = LS.get('base', null), state = null, events = KISI ? Core.unpack(LS.get('events', '')) : LS.get('events', []), months = LS.get('months', {}), auth = LS.get('auth', null), mine = LS.get('mine', { sha: '', body: '' });
 let device = LS.get('device', ''); if (!device) { device = 'tel-' + Math.random().toString(36).slice(2, 10); LS.set('device', device); }
 let cur = null, seen = new Set(), done = 0, undo = null, goneArmed = false, syncing = null, timer = 0;
 
 const el = (t, text, cls) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const say = (t, ms = 5000) => { $('msg').textContent = t; clearTimeout(say.t); if (ms) say.t = setTimeout(() => $('msg').textContent = '', ms); };
 const pending = () => events.filter(e => !state?.acks.has(e.id));
-const keep = () => LS.set('events', events);
+const keep = () => LS.set('events', KISI ? Core.pack(events) : events);
 function rebuild() { if (base) state = Core.replay(base.rows, base.extra, events); }
 
 /* ---- kayıt ---- */
@@ -119,7 +121,39 @@ async function gh(path, opt = {}, raw) {
 }
 const repo = () => `/repos/${auth.login}/${REPO}`;
 const b64 = s => { let o = ''; for (const c of new TextEncoder().encode(s)) o += String.fromCharCode(c); return btoa(o); };
+// Kişisel ilerleme: her ay için bir dosya. Uzaktaki kayıtlarla birleştirilir, hiçbiri silinmez.
+const month = e => e.at.slice(0, 7), ofMonth = m => events.filter(e => month(e) === m);
+const unsent = () => Object.entries(events.reduce((c, e) => (c[month(e)] = (c[month(e)] || 0) + 1, c), {})).reduce((n, [m, c]) => n + Math.max(0, c - (months[m]?.n || 0)), 0);
+async function pushOwn(again) {
+  const dir = `${repo()}/contents/kisiler/${KISI}`;
+  let list = [];
+  try { list = await gh(dir); } catch (e) { if (e.code !== 404) throw e; }
+  let merged = false;
+  for (const f of list) {
+    const m = /^(\d{4}-\d\d)\.txt$/.exec(f.name)?.[1];
+    if (!m || months[m]?.sha === f.sha) continue;
+    const got = Core.parseEvents(await gh(`${repo()}/git/blobs/${f.sha}`, {}, true)), have = new Set(events.map(e => e.id));
+    const add = got.filter(e => !have.has(e.id));
+    if (add.length) { events.push(...add); merged = true; }
+    months[m] = { sha: f.sha, n: got.length };
+  }
+  if (merged) { keep(); if (base) { rebuild(); drawCard(); } }
+  LS.set('months', months);
+  for (const m of new Set(events.map(month))) {
+    const own = ofMonth(m);
+    if (own.length === (months[m]?.n || 0)) continue;
+    if (undo && own.includes(undo.ev)) { undo = null; $('undo').hidden = true; }
+    try {
+      const r = await gh(`${dir}/${m}.txt`, { method: 'PUT', body: JSON.stringify({ message: 'Tekrar: ' + own.length + ' kayıt', content: b64(Core.serialize(own)), ...(months[m] && { sha: months[m].sha }) }) });
+      months[m] = { sha: r.content.sha, n: own.length }; LS.set('months', months);
+    } catch (e) {
+      if (again || (e.code !== 409 && e.code !== 422)) throw e;
+      return pushOwn(true);
+    }
+  }
+}
 async function push() {
+  if (KISI) return pushOwn();
   const list = pending(), body = Core.serialize(list);
   if (body === mine.body || (!list.length && !mine.body)) return;
   if (undo && list.includes(undo.ev)) { undo = null; $('undo').hidden = true; }
@@ -140,11 +174,13 @@ async function pull() {
   if (f.sha === base?.sha) return;
   const s = Core.parse(await gh(`${repo()}/git/blobs/${f.sha}`, {}, true));
   if (!s.complete) throw { code: 'format' };
-  base = { sha: f.sha, gen: s.gen, rows: s.rows, extra: s.extra }; LS.set('base', base);
+  base = { sha: f.sha, gen: s.gen, rows: KISI ? s.rows.map(Core.wordOnly) : s.rows, extra: KISI ? [] : s.extra }; LS.set('base', base);
   rebuild(); events = events.filter(e => !state.acks.has(e.id)); keep(); rebuild(); fillKurs();
   if (!cur || !state.words.has(cur.id)) next(); else drawCard();
 }
+if (KISI) document.querySelectorAll('[data-own]').forEach(e => e.textContent = e.dataset.own);
 const ERR = { offline: 'İnternet yok. Çalışmaya devam edebilirsin, cevapların kayıtlı.', 401: 'Anahtar geçersiz ya da süresi dolmuş. Aşağıdan yeni bir anahtar gir.', 403: 'Anahtarın yazma izni yok. Contents izni “Read and write” olmalı.', 404: 'almanca-veri deposuna ulaşılamadı. Anahtarda bu depo seçili mi?', empty: 'Excel henüz kelime göndermedi. Excel’de TelefonlaEsitle makrosunu çalıştır, sonra yeniden dene.', format: 'Excel dosyası eksik görünüyor. Excel’de yeniden eşitle.' };
+if (KISI) Object.assign(ERR, { 401: 'Anahtar geçersiz ya da süresi dolmuş. Yeni bir anahtar iste.', 403: 'Bu anahtarla kayıt yapılamıyor. Yeni bir anahtar iste.', 404: 'Kelimelere ulaşılamadı. Yeni bir anahtar iste.', empty: 'Kelime listesi henüz hazır değil. Birazdan yeniden dene.', format: 'Kelime listesi şu an güncelleniyor. Birazdan yeniden dene.' });
 function sync(manual) {
   if (syncing || !auth) return syncing;
   clearTimeout(timer); timer = 0;
@@ -161,7 +197,8 @@ function sync(manual) {
 }
 const showSynced = () => { const t = LS.get('synced', 0); if (t) $('syncState').textContent = 'Son eşitleme: ' + new Date(t).toLocaleString('tr', { dateStyle: 'short', timeStyle: 'short' }); };
 function drawSync() {
-  if (!state) return; const n = pending().length;
+  if (!state) return; const n = KISI ? unsent() : pending().length;
+  if (KISI) { $('syncPend').textContent = n ? `${n} cevap gönderilmeyi bekliyor.` : 'Bütün cevapların yedeklendi.'; $('syncGen').textContent = `Kelime listesi: ${base.gen.slice(0, 16).replace('T', ' ')}, ${state.words.size} kelime.`; return; }
   $('syncPend').textContent = n ? `${n} kayıt Excel’in işlemesini bekliyor.` : 'Excel’e aktarılmayı bekleyen kayıt yok.';
   $('syncGen').textContent = 'Kelime listesi: ' + base.gen.slice(0, 16).replace('T', ' ') + ' tarihli Excel kaydı' + `, ${state.words.size} kelime.`;
 }
@@ -185,8 +222,11 @@ async function start() {
 }
 /* ---- kurulum ---- */
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ios = /iPhone|iPad/.test(navigator.userAgent);
 $('installFirst').hidden = standalone;
-$('howInstall').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Safari’de Paylaş simgesine dokun, sonra Ana Ekrana Ekle’yi seç.' : 'Chrome’da ⋮ menüsünden Ana ekrana ekle’yi, sonra Yükle’yi seç.';
+// iPhone'da Safari ile ana ekran uygulamasının kaydı ayrıdır: anahtar yalnızca uygulamada girilsin.
+if (KISI && ios && !standalone) $('keyBox').hidden = $('token').hidden = $('connect').hidden = true;
+$('howInstall').textContent = ios ? 'Safari’de Paylaş simgesine dokun, sonra Ana Ekrana Ekle’yi seç.' : 'Chrome’da ⋮ menüsünden Ana ekrana ekle’yi, sonra Yükle’yi seç.';
 $('connect').onclick = async () => {
   const token = $('token').value.trim(); if (!token) return;
   $('connect').disabled = true; auth = { token, login: '' };

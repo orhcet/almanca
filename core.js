@@ -80,6 +80,15 @@ const Core = (() => {
     const l = [...events].sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0).map(e => ['E', e.id, e.w, e.at, e.dir || '', e.r, clean(e.note)].join('\t'));
     return ['H\t1\tphone', ...l, 'Z\t' + l.length, ''].join('\r\n');
   }
-  return { RESULT, parse, build, apply, replay, isNew, isDue, level, german, serialize, clean, day, stamp, addDays };
+  function parseEvents(text) {
+    return text.split(/\r?\n/).map(l => l.split('\t')).filter(f => f[0] === 'E' && f.length > 5 && Number(f[2]) && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(f[3]) && (RESULT[f[5]] || f[5] === 'Gone' || f[5] === 'Note'))
+      .map(f => ({ id: f[1], w: Number(f[2]), at: f[3], dir: f[4], r: f[5], ...(f[6] && { note: f[6] }) }));
+  }
+  // Telefonda az yer kaplaması için cevaplar düz metin olarak saklanır.
+  const pack = events => events.map(e => ['E', e.id, e.w, e.at, e.dir || '', e.r, clean(e.note)].join('\t').trimEnd()).join('\n');
+  const unpack = text => parseEvents(text || '');
+  // Kelime satırından ilerleme sütunlarını (S-W ve son değerlendirme) çıkarır.
+  const wordOnly = row => { const f = row.split('\t').slice(0, COLS.indexOf('last')); while (f.length < COLS.length) f.push(''); return f.join('\t'); };
+  return { parseEvents, pack, unpack, wordOnly, RESULT, parse, build, apply, replay, isNew, isDue, level, german, serialize, clean, day, stamp, addDays };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
