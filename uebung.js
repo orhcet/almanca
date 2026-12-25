@@ -55,24 +55,24 @@ const Uebung = (() => {
     return null;
   }
 
-  const HARD = { 'Again,Good': 'Again ve Good', Again: 'Yalnızca Again', Hard: 'Yalnızca Hard', Good: 'Yalnızca Good', 'Again,Hard,Good': 'Again, Hard ve Good' };
+  const HARD = { 'Again,Hard': 'Again ve Hard', Again: 'Yalnızca Again', Hard: 'Yalnızca Hard' };
   const KINDS = {
     artikel: w => w.cat === 'Nomen' && ['der', 'die', 'das'].includes(w.art),
     fiil: w => !!(w.cat === 'Verb' && w.prat && w.part && w.aux),
     zor: (w, o) => w.status !== 'Gelernt' && o.hard.split(',').includes(w.lastResult),
     bosluk: w => !!w.ex && !!gap(w),
   };
-  const pick = (words, kind, o) => words.filter(w => (!o.kurs || w.kurs === o.kurs) && (kind === 'zor' || !o.known || w.cnt > 0) && KINDS[kind](w, o));
+  const pick = (words, kind, o) => words.filter(w => (!o.kurs || w.kurs === o.kurs) && (kind === 'zor' || !o.scope || (o.scope === 'hard' ? ['Again', 'Hard'].includes(w.lastResult) : w.cnt > 0)) && KINDS[kind](w, o));
 
   /* ---- ekran ---- */
   function mount({ words, el, paint, details, notes, speaker, get, set }) {
     const $ = i => document.getElementById(i), box = $('ex');
     let kind = get('exKind', 'artikel'), queue = [], cur = null, wrongs = [], turn = 0;
     if (!KINDS[kind]) kind = 'artikel';
-    $('exHard').append(...Object.entries(HARD).map(([v, t]) => new Option(t, v))); $('exHard').value = get('exHard', 'Again,Good');
-    if (!$('exHard').value) $('exHard').value = 'Again,Good';
+    $('exHard').append(...Object.entries(HARD).map(([v, t]) => new Option(t, v))); $('exHard').value = get('exHard', 'Again,Hard');
+    if (!$('exHard').value) $('exHard').value = 'Again,Hard';
     $('exScope').value = get('exScope', '');
-    const opts = () => ({ kurs: $('exKurs').value, known: $('exScope').value === 'known', hard: $('exHard').value });
+    const opts = () => ({ kurs: $('exKurs').value, scope: $('exScope').value, hard: $('exHard').value });
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const button = (t, cls, f) => { const b = el('button', t, cls); b.type = 'button'; b.onclick = f; return b; };
 
