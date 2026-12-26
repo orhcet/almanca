@@ -30,7 +30,7 @@ function pool() {
 }
 function next() {
   const p = pool(); goneArmed = false; $('gone').textContent = 'Bir daha gösterme';
-  cur = null;
+  cur = null; $('ask').dataset.id = '';
   if (p.length) { const w = p[Math.floor(Math.random() * p.length)]; cur = { id: w.id, dir: Math.random() < .5 ? 'DE' : 'TR', open: false }; $('typed').value = ''; $('note').value = ''; }
   drawCard(p.length);
 }
@@ -64,6 +64,31 @@ function notes(w, ul) {
   ul.replaceChildren(...w.notes.map(n => { const li = el('li', n.text); li.prepend(el('small', trDate(n.date))); return li; }));
   ul.hidden = !w.notes.length;
 }
+/* ---- yapay zekâya sor: soru kelimeyle birlikte Claude'da açılır, uygulama kendisi bir şey göndermez ---- */
+const ASK = ['Ne zaman kullanılır?', 'Benzer kelimelerden farkı ne?', 'Üç kolay örnek cümle ver.'];
+function question(w, q) {
+  const s = Uebung.sentence(w.ex).de;
+  return `Almanca öğreniyorum. Kelime: ${Core.german(w)} (${w.tr}), ${w.cat}.${s ? ` Örnek: ${s}` : ''}\nSorum: ${q}\nTürkçe, kısa ve anlaşılır açıkla. Almanca örneklerin Türkçesini de yaz.`;
+}
+function asker(w) {
+  const d = el('details', null, 'ask'), i = el('textarea'), row = el('div', null, 'chips');
+  d.append(el('summary', KISI ? 'Yapay zekâya sor' : 'Claude’a sor'));
+  i.rows = 2; i.placeholder = 'Bu kelimeyle ilgili sorun'; i.setAttribute('aria-label', 'Sorun');
+  const text = () => question(w, i.value.trim() || ASK[0]);
+  let b;
+  if (KISI) { // Claude hesabı gerekmez: soru istenen uygulamaya paylaşılır ya da kopyalanır
+    b = el('button', navigator.share ? 'Soruyu paylaş' : 'Soruyu kopyala', 'main'); b.type = 'button';
+    b.onclick = () => navigator.share ? navigator.share({ text: text() }).catch(() => {}) : copy(text());
+  } else {
+    b = el('a', 'Claude’da aç', 'main'); b.target = '_blank'; b.rel = 'noopener';
+    b.onclick = () => { b.href = 'https://claude.ai/new?q=' + encodeURIComponent(text()); copy(text()); };
+    b.href = 'https://claude.ai/new';
+  }
+  row.append(...ASK.map(q => { const c = el('button', q); c.type = 'button'; c.onclick = () => { i.value = q; }; return c; }));
+  d.append(row, i, b); if (!KISI) d.append(el('p', 'Soru ayrıca kopyalanır. Claude boş açılırsa yapıştırman yeterli.'));
+  return d;
+}
+const copy = t => navigator.clipboard?.writeText(t).then(() => say('Soru kopyalandı.'), () => {});
 function drawCard(n = pool().length) {
   const w = cur && state.words.get(cur.id), open = !!cur?.open;
   $('counter').textContent = `Bugün ${state.days[today()] || 0} bitti, ${n} kaldı`;
@@ -73,9 +98,9 @@ function drawCard(n = pool().length) {
   $('cat').textContent = [w.cat, w.kurs].filter(Boolean).join(' – '); $('dir').textContent = cur.dir === 'DE' ? 'Deutsch → Türkisch' : 'Türkçe → Deutsch';
   $('ptbar').style.width = w.pts * 10 + '%'; $('pts').textContent = `${Core.level(w.pts)}, ${w.pts.toLocaleString('tr')} / 10`;
   $('prev').textContent = w.cnt ? `${trDate(w.last)}, ${w.lastResult || '–'}` : 'İlk kez';
-  paint($('q'), w, cur.dir === 'DE'); $('a').hidden = !open; $('details').hidden = $('noteBox').hidden = !open; $('typed').hidden = open; $('say').hidden = !synth || (cur.dir !== 'DE' && !open);
+  paint($('q'), w, cur.dir === 'DE'); $('a').hidden = !open; $('details').hidden = $('noteBox').hidden = !open; $('typed').hidden = open; $('ask').hidden = !open; $('say').hidden = !synth || (cur.dir !== 'DE' && !open);
   const mine = $('typed').value.trim(); $('mine').hidden = !open || !mine;
-  if (open) { paint($('a'), w, cur.dir !== 'DE'); details(w, $('dl')); notes(w, $('notes')); $('mine').textContent = 'Senin cevabın: ' + mine; }
+  if (open) { paint($('a'), w, cur.dir !== 'DE'); details(w, $('dl')); notes(w, $('notes')); if ($('ask').dataset.id !== String(w.id)) { $('ask').dataset.id = w.id; $('ask').replaceChildren(asker(w)); } $('mine').textContent = 'Senin cevabın: ' + mine; }
 }
 Object.entries(Core.RESULT).forEach(([k, r], i) => {
   const b = el('button', k, 'r' + i); b.append(el('small', r.days + ' gün'));
@@ -112,7 +137,7 @@ function drawSearch() {
     b.setAttribute('aria-expanded', openHit === w.id); b.onclick = () => { openHit = openHit === w.id ? 0 : w.id; drawSearch(); };
     if (openHit === w.id) {
       const d = el('div', null, 'hit'), dl = el('dl'); details(w, dl); d.append(speaker(w));
-      dl.append(el('dt', 'Seviye'), el('dd', `${Core.level(w.pts)}, ${w.pts.toLocaleString('tr')} / 10`), el('dt', 'Tekrar'), el('dd', w.status === 'Gelernt' ? 'Öğrenildi' : w.cnt ? `${w.cnt} kez, sıradaki ${trDate(w.next)}` : 'Henüz yok')); d.append(dl); if (w.notes.length) { const u = el('ul', null, 'notes'); notes(w, u); d.append(el('h2', 'Notiz'), u); } li.append(d);
+      dl.append(el('dt', 'Seviye'), el('dd', `${Core.level(w.pts)}, ${w.pts.toLocaleString('tr')} / 10`), el('dt', 'Tekrar'), el('dd', w.status === 'Gelernt' ? 'Öğrenildi' : w.cnt ? `${w.cnt} kez, sıradaki ${trDate(w.next)}` : 'Henüz yok')); d.append(dl); if (w.notes.length) { const u = el('ul', null, 'notes'); notes(w, u); d.append(el('h2', 'Notiz'), u); } d.append(asker(w)); li.append(d);
     }
     return li;
   }));
@@ -224,7 +249,7 @@ function drawSync() {
 $('syncBtn').onclick = () => sync(true);
 
 /* ---- gezinme ve açılış ---- */
-const training = Uebung.mount({ words: () => state.words, el, paint, details, notes, speaker, get: LS.get, set: LS.set });
+const training = Uebung.mount({ words: () => state.words, el, paint, details, notes, speaker, asker, get: LS.get, set: LS.set });
 const draw = { review: () => state && drawCard(), train: () => state && training.open(), search: drawSearch, stats: drawStats, sync: drawSync };
 const nav = [...document.querySelectorAll('nav button')];
 function go(v) { synth?.cancel(); nav.forEach(b => { const on = b.dataset.v === v; $('v-' + b.dataset.v).hidden = !on; on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }); draw[v](); document.querySelector('main').scrollTop = 0; }

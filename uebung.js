@@ -65,7 +65,7 @@ const Uebung = (() => {
   const pick = (words, kind, o) => words.filter(w => (!o.kurs || w.kurs === o.kurs) && (kind === 'zor' || !o.scope || (o.scope === 'hard' ? ['Again', 'Hard'].includes(w.lastResult) : w.cnt > 0)) && KINDS[kind](w, o));
 
   /* ---- ekran ---- */
-  function mount({ words, el, paint, details, notes, speaker, get, set }) {
+  function mount({ words, el, paint, details, notes, speaker, asker, get, set }) {
     const $ = i => document.getElementById(i), box = $('ex');
     let kind = get('exKind', 'artikel'), queue = [], cur = null, wrongs = [], turn = 0;
     if (!KINDS[kind]) kind = 'artikel';
@@ -90,7 +90,7 @@ const Uebung = (() => {
     function verdict(ok, extra) { const p = el('p', ok ? 'Doğru' : 'Yanlış', 'verdict ' + (ok ? 'ok' : 'no')); p.setAttribute('role', 'status'); if (extra) p.append(el('span', extra)); return p; }
     function finish(w, card, showNotes) {
       const dl = el('dl'); details(w, dl); if (dl.childNodes.length) card.append(dl);
-      if (showNotes && w.notes.length) { const u = el('ul', null, 'notes'); notes(w, u); card.append(el('h2', 'Notiz'), u); }
+      if (showNotes && w.notes.length) { const u = el('ul', null, 'notes'); notes(w, u); card.append(el('h2', 'Notiz'), u); } card.append(asker(w));
       const n = button('Sıradaki', 'main', next); box.append(n); n.focus({ preventScroll: true });
     }
     const input = (label, onEnter) => { const i = el('input'); i.autocomplete = 'off'; i.autocapitalize = 'off'; i.spellcheck = false; i.setAttribute('autocorrect', 'off'); i.lang = 'de'; i.placeholder = label; i.setAttribute('aria-label', label); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); onEnter(); } }; return i; };
@@ -112,7 +112,7 @@ const Uebung = (() => {
           if (!ok) again(); f.remove(); go.remove();
           const t = el('ul', null, 'res'); t.append(...r.map(([o, k, right, given]) => { const li = el('li', null, o ? 'ok' : 'no'); li.append(el('small', `${k}: ${o ? 'doğru' : 'yanlış'}`), el('b', tidy(right))); if (!o) li.append(el('span', given.trim() ? 'Senin cevabın: ' + given.trim() : 'Boş bıraktın')); return li; }));
           card.replaceChildren(face(verdict(ok), q, speaker(w, [w.word, w.prat, perfekt(w)].join(', ')), el('p', w.tr, 'ex')), t);
-          const dl = el('dl'), s = sentence(w.ex); dl.append(el('dt', 'Präsens'), el('dd', w.pres), el('dt', 'Perfekt'), el('dd', perfekt(w))); if (s.de) dl.append(el('dt', 'Örnek'), el('dd', w.ex)); card.append(dl);
+          const dl = el('dl'), s = sentence(w.ex); dl.append(el('dt', 'Präsens'), el('dd', w.pres), el('dt', 'Perfekt'), el('dd', perfekt(w))); if (s.de) dl.append(el('dt', 'Örnek'), el('dd', w.ex)); card.append(dl, asker(w));
           const n = button('Sıradaki', 'main', next); box.append(n); n.focus({ preventScroll: true });
         };
         const prat = input('Präteritum', () => {}), part = input('Partizip II', check);
@@ -127,7 +127,7 @@ const Uebung = (() => {
         const b = button('Cevabı göster', 'main', () => {
           b.remove(); q.append(word(w, !de, 'answer word')); if (!de) q.append(speaker(w));
           const dl = el('dl'); details(w, dl); card.append(dl);
-          if (w.notes.length) { const u = el('ul', null, 'notes'); notes(w, u); card.append(el('h2', 'Notiz'), u); }
+          if (w.notes.length) { const u = el('ul', null, 'notes'); notes(w, u); card.append(el('h2', 'Notiz'), u); } card.append(asker(w));
           const r = el('div', null, 'two'); r.append(button('Bilemedim', 'r0', () => { again(); next(); }), button('Bildim', 'r3', next)); box.append(r);
         });
         box.append(b);
